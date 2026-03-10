@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw 多租户管理平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+  <style>
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+  <!-- 顶部导航 -->
+  <nav class="bg-gray-900 border-b border-gray-800 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🦞</span>
+        <h1 class="text-xl font-bold">OpenClaw 多租户管理平台</h1>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="server-info" class="text-sm text-gray-400"></span>
+        <button onclick="openCreateModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+          + 新建租户
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 统计卡片 -->
+  <div class="max-w-7xl mx-auto px-6 py-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+      <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+        <div class="text-sm text-gray-400">总租户数</div>
+        <div id="stat-total" class="text-3xl font-bold mt-1">0</div>
+      </div>
+      <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+        <div class="text-sm text-gray-400">运行中</div>
+        <div id="stat-running" class="text-3xl font-bold mt-1 text-green-400">0</div>
+      </div>
+      <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+        <div class="text-sm text-gray-400">已停止</div>
+        <div id="stat-stopped" class="text-3xl font-bold mt-1 text-red-400">0</div>
+      </div>
+      <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+        <div class="text-sm text-gray-400">端口范围</div>
+        <div id="stat-ports" class="text-3xl font-bold mt-1 text-blue-400">-</div>
+      </div>
+    </div>
+
+    <!-- 租户列表 -->
+    <div class="mb-4 flex justify-between items-center">
+      <h2 class="text-lg font-semibold">租户列表</h2>
+      <button onclick="refreshTenants()" class="text-sm text-gray-400 hover:text-white transition">
+        🔄 刷新
+      </button>
+    </div>
+
+    <div id="tenant-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- 卡片由 JS 动态生成 -->
+    </div>
+
+    <div id="empty-state" class="text-center py-20 text-gray-500 hidden">
+      <div class="text-5xl mb-4">🦞</div>
+      <p class="text-lg">暂无租户</p>
+      <p class="text-sm mt-2">点击右上角「新建租户」开始</p>
+    </div>
+  </div>
+
+  <!-- 创建租户弹窗 -->
+  <div id="create-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-900 rounded-2xl p-6 w-full max-w-md border border-gray-700 mx-4">
+      <h3 class="text-lg font-bold mb-4">🆕 创建新租户</h3>
+      <form id="create-form" onsubmit="handleCreate(event)">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm text-gray-400 mb-1">租户 ID <span class="text-red-400">*</span></label>
+            <input name="tenant_id" required placeholder="例如: acme-corp"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-400 mb-1">飞书 App ID <span class="text-red-400">*</span></label>
+            <input name="feishu_app_id" required placeholder="cli_xxxx"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-400 mb-1">飞书 App Secret <span class="text-red-400">*</span></label>
+            <input name="feishu_app_secret" required type="password" placeholder="App Secret"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-400 mb-1">Bot 名称</label>
+            <input name="bot_name" placeholder="AI助手（默认）"
+              class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm text-gray-400 mb-1">模型</label>
+            <select name="model" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+              <option value="anthropic/claude-sonnet-4-5">Claude Sonnet 4.5（推荐）</option>
+              <option value="anthropic/claude-opus-4-6">Claude Opus 4.6（高级）</option>
+              <option value="openai/gpt-4.1">GPT-4.1</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-6">
+          <button type="button" onclick="closeCreateModal()"
+            class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 py-2 rounded-lg text-sm transition">
+            取消
+          </button>
+          <button type="submit"
+            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium transition">
+            创建
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 底部 -->
+  <footer class="border-t border-gray-800 mt-12 py-6 text-center text-sm text-gray-500">
+    OpenClaw 多租户 SaaS 管理平台 · 基于 <a href="https://github.com/openclaw/openclaw" class="text-blue-400 hover:underline">OpenClaw</a> 构建
+  </footer>
+
+  <script>
+    // ─── Mock 数据（替换为真实 API 后删除）───
+    let tenants = [
+      { id: 'demo-company', status: 'running', port: 18001, bot_name: '测试助手', created: '2026-03-10 09:00:00', model: 'anthropic/claude-sonnet-4-5' },
+      { id: 'acme-corp', status: 'running', port: 18002, bot_name: 'ACME智能助理', created: '2026-03-10 10:30:00', model: 'anthropic/claude-opus-4-6' },
+      { id: 'startup-xyz', status: 'stopped', port: 18003, bot_name: 'XYZ小助手', created: '2026-03-09 14:00:00', model: 'anthropic/claude-sonnet-4-5' },
+    ];
+
+    const API_BASE = '/api';
+
+    // ─── 渲染 ───
+    function renderTenants() {
+      const list = document.getElementById('tenant-list');
+      const empty = document.getElementById('empty-state');
+
+      if (tenants.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = tenants.map(t => `
+        <div class="bg-gray-900 rounded-xl p-5 border border-gray-800 hover:border-gray-700 transition">
+          <div class="flex justify-between items-start mb-3">
+            <div>
+              <h3 class="font-semibold text-base">${t.id}</h3>
+              <p class="text-sm text-gray-400 mt-0.5">${t.bot_name}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full ${t.status === 'running' ? 'bg-green-400 pulse-dot' : 'bg-red-400'}"></span>
+              <span class="text-xs text-gray-400">${t.status === 'running' ? '运行中' : '已停止'}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-sm text-gray-400 mb-4">
+            <div>端口: <span class="text-gray-200">${t.port}</span></div>
+            <div>模型: <span class="text-gray-200 text-xs">${t.model.split('/')[1]}</span></div>
+            <div class="col-span-2">创建: <span class="text-gray-300">${t.created}</span></div>
+          </div>
+
+          <div class="flex gap-2">
+            ${t.status === 'running' ? `
+              <button onclick="stopTenant('${t.id}')" class="flex-1 bg-gray-800 hover:bg-red-900/50 text-gray-300 hover:text-red-300 py-1.5 rounded-lg text-xs transition">⏹ 停止</button>
+              <button onclick="restartTenant('${t.id}')" class="flex-1 bg-gray-800 hover:bg-yellow-900/50 text-gray-300 hover:text-yellow-300 py-1.5 rounded-lg text-xs transition">🔄 重启</button>
+            ` : `
+              <button onclick="startTenant('${t.id}')" class="flex-1 bg-green-900/30 hover:bg-green-900/50 text-green-300 py-1.5 rounded-lg text-xs transition">▶ 启动</button>
+            `}
+            <button onclick="deleteTenant('${t.id}')" class="bg-gray-800 hover:bg-red-900/50 text-gray-400 hover:text-red-300 py-1.5 px-3 rounded-lg text-xs transition">🗑</button>
+          </div>
+        </div>
+      `).join('');
+
+      // 更新统计
+      const running = tenants.filter(t => t.status === 'running').length;
+      const stopped = tenants.length - running;
+      document.getElementById('stat-total').textContent = tenants.length;
+      document.getElementById('stat-running').textContent = running;
+      document.getElementById('stat-stopped').textContent = stopped;
+
+      const ports = tenants.map(t => t.port);
+      if (ports.length > 0) {
+        document.getElementById('stat-ports').textContent = `${Math.min(...ports)}-${Math.max(...ports)}`;
+      }
+    }
+
+    // ─── API 调用（目前用 mock）───
+    async function refreshTenants() {
+      // TODO: 换成真实 API
+      // const res = await fetch(`${API_BASE}/tenants`);
+      // tenants = await res.json();
+      renderTenants();
+    }
+
+    function openCreateModal() {
+      document.getElementById('create-modal').classList.remove('hidden');
+    }
+
+    function closeCreateModal() {
+      document.getElementById('create-modal').classList.add('hidden');
+      document.getElementById('create-form').reset();
+    }
+
+    async function handleCreate(e) {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const data = Object.fromEntries(form);
+
+      // TODO: 换成真实 API
+      // await fetch(`${API_BASE}/tenants`, { method: 'POST', body: JSON.stringify(data) });
+
+      // Mock: 添加到列表
+      const maxPort = tenants.length > 0 ? Math.max(...tenants.map(t => t.port)) : 18000;
+      tenants.push({
+        id: data.tenant_id,
+        status: 'running',
+        port: maxPort + 1,
+        bot_name: data.bot_name || 'AI助手',
+        created: new Date().toLocaleString('zh-CN'),
+        model: data.model,
+      });
+
+      closeCreateModal();
+      renderTenants();
+      showToast(`租户 ${data.tenant_id} 创建成功`);
+    }
+
+    async function startTenant(id) {
+      // TODO: await fetch(`${API_BASE}/tenants/${id}/start`, { method: 'POST' });
+      const t = tenants.find(t => t.id === id);
+      if (t) t.status = 'running';
+      renderTenants();
+      showToast(`${id} 已启动`);
+    }
+
+    async function stopTenant(id) {
+      // TODO: await fetch(`${API_BASE}/tenants/${id}/stop`, { method: 'POST' });
+      const t = tenants.find(t => t.id === id);
+      if (t) t.status = 'stopped';
+      renderTenants();
+      showToast(`${id} 已停止`);
+    }
+
+    async function restartTenant(id) {
+      showToast(`${id} 重启中...`);
+      // TODO: await fetch(`${API_BASE}/tenants/${id}/restart`, { method: 'POST' });
+      setTimeout(() => showToast(`${id} 已重启`), 1500);
+    }
+
+    async function deleteTenant(id) {
+      if (!confirm(`确认删除租户 "${id}"？此操作将停止容器并移除数据。`)) return;
+      // TODO: await fetch(`${API_BASE}/tenants/${id}`, { method: 'DELETE' });
+      tenants = tenants.filter(t => t.id !== id);
+      renderTenants();
+      showToast(`${id} 已删除`);
+    }
+
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-6 right-6 bg-gray-800 text-white px-4 py-3 rounded-lg shadow-lg border border-gray-700 text-sm z-50 transition-opacity';
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2500);
+    }
+
+    // ─── 初始化 ───
+    document.getElementById('server-info').textContent = `${window.location.hostname} · ${new Date().toLocaleDateString('zh-CN')}`;
+    renderTenants();
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "__MODEL__"
+      },
+      "workspace": "/home/node/.openclaw/workspace",
+      "heartbeat": {
+        "every": "2h"
+      }
+    }
+  },
+  "channels": {
+    "feishu": {
+      "enabled": true,
+      "dmPolicy": "open",
+      "groupPolicy": "open",
+      "accounts": {
+        "main": {
+          "appId": "__FEISHU_APP_ID__",
+          "appSecret": "__FEISHU_APP_SECRET__",
+          "botName": "__BOT_NAME__"
+        }
+      }
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "auth": {
+      "mode": "token",
+      "token": "__GATEWAY_TOKEN__"
+    }
+  },
+  "plugins": {
+    "entries": {
+      "feishu": {
+        "enabled": true
+      }
+    }
+  }
+}

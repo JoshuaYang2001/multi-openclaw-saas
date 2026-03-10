@@ -1,0 +1,23 @@
+# 忽略租户运行时数据
+tenants/*/config/
+tenants/*/data/
+tenants/*/.env
+
+# 环境变量
+.env
+
+# 备份
+backups/
+
+# 垃圾桶
+.trash/
+
+# 日志
+*.log
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
