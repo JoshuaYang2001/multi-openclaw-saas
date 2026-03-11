@@ -213,7 +213,8 @@ FEISHU_APP_SECRET=$feishu_app_secret
 BOT_NAME=$bot_name
 MODEL=$model
 CREATED_AT=$created_at
-ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-请填入API_KEY}
+LLM_API_BASE_URL=${LLM_API_BASE_URL:-}
+LLM_API_KEY=${LLM_API_KEY:-请填入 API_KEY}
 EOF
 
     # 复制并替换模板：docker-compose.yml
@@ -229,6 +230,8 @@ EOF
     safe_sed "s|__FEISHU_APP_SECRET__|$feishu_app_secret|g" "$tenant_dir/config/openclaw.json"
     safe_sed "s|__BOT_NAME__|$bot_name|g"            "$tenant_dir/config/openclaw.json"
     safe_sed "s|__GATEWAY_TOKEN__|$gateway_token|g"  "$tenant_dir/config/openclaw.json"
+    safe_sed "s|__LLM_API_BASE_URL__|${LLM_API_BASE_URL:-}|g" "$tenant_dir/config/openclaw.json"
+    safe_sed "s|__LLM_API_KEY__|${LLM_API_KEY:-}|g"  "$tenant_dir/config/openclaw.json"
 
     # 复制 workspace 文件
     cp "$TEMPLATES_DIR/SOUL.md"   "$tenant_dir/config/workspace/SOUL.md"

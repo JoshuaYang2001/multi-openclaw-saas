@@ -2,7 +2,9 @@
   "agents": {
     "defaults": {
       "model": {
-        "primary": "__MODEL__"
+        "primary": "__MODEL__",
+        "apiBase": "__LLM_API_BASE_URL__",
+        "apiKey": "__LLM_API_KEY__"
       },
       "workspace": "/home/node/.openclaw/workspace",
       "heartbeat": {

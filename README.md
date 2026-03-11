@@ -23,7 +23,7 @@
 
 - Docker + Docker Compose v2
 - bash, openssl, jq (可选)
-- 一个 Anthropic API Key（或其他 LLM 提供商）
+- 一个 LLM API Key（Qwen 3.5/DeepSeek/Anthropic 等）
 - 每个客户需要一个飞书 Bot（在飞书开放平台创建）
 
 ## 快速开始
@@ -36,11 +36,33 @@ cd openclaw-saas
 make init
 ```
 
-### 2. 配置 API Key
+### 2. 配置 LLM
 
 ```bash
 vi .env
-# 填入 ANTHROPIC_API_KEY=sk-ant-xxxxx
+```
+
+填入你的 LLM 配置：
+
+**Qwen 3.5（阿里云 DashScope）**：
+```bash
+LLM_API_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+LLM_API_KEY=sk-xxxxx
+DEFAULT_MODEL=qwen3.5-coder-plus
+```
+
+**DeepSeek**：
+```bash
+LLM_API_BASE_URL=https://api.deepseek.com/v1
+LLM_API_KEY=sk-xxxxx
+DEFAULT_MODEL=deepseek-chat
+```
+
+**Anthropic**：
+```bash
+LLM_API_BASE_URL=https://api.anthropic.com/v1
+LLM_API_KEY=sk-ant-xxxxx
+DEFAULT_MODEL=claude-sonnet-4-5
 ```
 
 ### 3. 创建第一个租户
